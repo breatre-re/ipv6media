@@ -1,0 +1,17 @@
+# 忽略特定的视频文件目录
+uploads/videos/
+
+# 或使用通配符忽略特定类型的媒体文件
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.mp3
+*.wav
+*.jpg
+*.png
+*.gif
+
+# 忽略所有名为 ‘media’ 或 ‘assets’ 的文件夹
+media/
+assets/

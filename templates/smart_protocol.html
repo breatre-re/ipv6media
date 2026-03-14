@@ -1,0 +1,548 @@
+<!-- templates/smart_protocol.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能协议选择演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .decision-card {
+            grid-column: 1 / -1;
+        }
+        
+        .decision-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .protocol-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .ipv4-badge {
+            background: #3498db;
+            color: white;
+        }
+        
+        .ipv6-badge {
+            background: #2ecc71;
+            color: white;
+        }
+        
+        .decision-reason {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .metric-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .metric-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .latency-good { color: #2ecc71; }
+        .latency-fair { color: #f39c12; }
+        .latency-poor { color: #e74c3c; }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .config-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .config-item {
+            margin-bottom: 10px;
+        }
+        
+        .config-label {
+            display: inline-block;
+            width: 150px;
+            font-weight: 500;
+        }
+        
+        .config-value {
+            color: #666;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-good { background: #2ecc71; }
+        .status-fair { background: #f39c12; }
+        .status-poor { background: #e74c3c; }
+        .status-unknown { background: #95a5a6; }
+        
+        .history-chart {
+            height: 150px;
+            margin-top: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: white;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 智能协议选择系统</h1>
+            <p>根据网络性能自动选择最佳协议 (IPv4 / IPv6)</p>
+        </header>
+        
+        <!-- 协议决策卡片 -->
+        <div class="card decision-card">
+            <div class="decision-header">
+                <h2>当前协议决策</h2>
+                <div id="protocolBadge" class="protocol-badge ipv4-badge">
+                    加载中...
+                </div>
+            </div>
+            
+            <div id="decisionReason" class="decision-reason">
+                正在获取协议选择结果...
+            </div>
+            
+            <div class="metrics-grid" id="protocolMetrics">
+                <!-- 指标将通过JS填充 -->
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn" onclick="refreshDecision()">
+                    🔄 重新决策
+                </button>
+                <button class="btn" onclick="runProtocolTest()">
+                    🚀 运行网络测试
+                </button>
+                <button class="btn btn-secondary" onclick="showConfig()">
+                    ⚙️ 查看配置
+                </button>
+                <button class="btn btn-secondary" onclick="showStats()">
+                    📊 查看统计
+                </button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <!-- 客户端信息 -->
+            <div class="card">
+                <h2>客户端信息</h2>
+                <div class="info-grid">
+                    <div class="config-item">
+                        <span class="config-label">IP地址：</span>
+                        <span class="config-value" id="clientIp">-</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">IP版本：</span>
+                        <span class="config-value" id="clientVersion">-</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">会话ID：</span>
+                        <span class="config-value">{{ session_id }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 系统配置 -->
+            <div class="card">
+                <h2>系统配置</h2>
+                <div id="configInfo">
+                    <!-- 配置信息将通过JS填充 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 协议性能历史 -->
+        <div class="card" style="margin-top: 20px;">
+            <h2>协议性能历史</h2>
+            <div id="historyCharts">
+                <div style="text-align: center; padding: 20px; color: #666;">
+                    点击"运行网络测试"开始收集性能数据
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>智能协议选择系统 | IPv6流媒体优化研究</p>
+        </footer>
+    </div>
+
+    <script>
+        // 格式化延迟显示
+        function formatLatency(ms) {
+            if (ms < 1) return ms.toFixed(3) + 'ms';
+            if (ms < 1000) return ms.toFixed(1) + 'ms';
+            return (ms / 1000).toFixed(2) + 's';
+        }
+        
+        // 获取协议决策
+        async function refreshDecision(forceTest = false) {
+            const url = `/api/protocol/select${forceTest ? '?force_test=true' : ''}`;
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                updateDecisionDisplay(data.decision);
+                updateClientInfo(data.client_info);
+            } catch (error) {
+                console.error('Failed to get protocol decision:', error);
+            }
+        }
+        
+        // 更新决策显示
+        function updateDecisionDisplay(decision) {
+            const protocol = decision.protocol;
+            const badge = document.getElementById('protocolBadge');
+            const reason = document.getElementById('decisionReason');
+            
+            // 更新协议徽章
+            badge.textContent = protocol.toUpperCase();
+            badge.className = 'protocol-badge ' + (protocol === 'ipv6' ? 'ipv6-badge' : 'ipv4-badge');
+            
+            // 更新原因
+            reason.textContent = `选择原因: ${decision.reason}`;
+            
+            // 更新指标
+            updateMetricsDisplay(decision.metrics);
+        }
+        
+        // 更新指标显示
+        function updateMetricsDisplay(metrics) {
+            const container = document.getElementById('protocolMetrics');
+            let html = '';
+            
+            if (metrics.ipv4_score !== undefined) {
+                html += `
+                    <div class="metric-card">
+                        <div class="metric-label">IPv4得分</div>
+                        <div class="metric-value">${metrics.ipv4_score.toFixed(2)}</div>
+                        <div class="metric-label">状态: ${metrics.ipv4_status || '未知'}</div>
+                    </div>
+                `;
+            }
+            
+            if (metrics.ipv6_score !== undefined) {
+                html += `
+                    <div class="metric-card">
+                        <div class="metric-label">IPv6得分</div>
+                        <div class="metric-value">${metrics.ipv6_score.toFixed(2)}</div>
+                        <div class="metric-label">状态: ${metrics.ipv6_status || '未知'}</div>
+                    </div>
+                `;
+            }
+            
+            if (metrics.ipv4_recent_latency) {
+                const avg = metrics.ipv4_recent_latency.reduce((a, b) => a + b, 0) / metrics.ipv4_recent_latency.length;
+                html += `
+                    <div class="metric-card">
+                        <div class="metric-label">IPv4平均延迟</div>
+                        <div class="metric-value latency-${getLatencyClass(avg)}">${formatLatency(avg)}</div>
+                    </div>
+                `;
+            }
+            
+            if (metrics.ipv6_recent_latency) {
+                const avg = metrics.ipv6_recent_latency.reduce((a, b) => a + b, 0) / metrics.ipv6_recent_latency.length;
+                html += `
+                    <div class="metric-card">
+                        <div class="metric-label">IPv6平均延迟</div>
+                        <div class="metric-value latency-${getLatencyClass(avg)}">${formatLatency(avg)}</div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        // 获取延迟分类
+        function getLatencyClass(latency) {
+            if (latency < 50) return 'good';
+            if (latency < 100) return 'fair';
+            return 'poor';
+        }
+        
+        // 更新客户端信息
+        function updateClientInfo(clientInfo) {
+            document.getElementById('clientIp').textContent = clientInfo.ip;
+            document.getElementById('clientVersion').textContent = clientInfo.ip_version;
+        }
+        
+        // 运行网络测试
+        async function runProtocolTest() {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ 测试中...';
+            btn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/protocol/test');
+                const data = await response.json();
+                
+                // 更新决策显示
+                updateDecisionDisplay(data.new_decision);
+                
+                // 更新历史图表
+                updateHistoryCharts(data.test_results);
+                
+                // 显示测试结果
+                showTestResults(data.test_results);
+            } catch (error) {
+                console.error('Protocol test failed:', error);
+                alert('网络测试失败: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+        
+        // 显示测试结果
+        function showTestResults(results) {
+            let message = '网络测试结果:\n\n';
+            
+            if (results.ipv4) {
+                message += `IPv4: 延迟 ${formatLatency(results.ipv4.latency)}, 抖动 ${formatLatency(results.ipv4.jitter)}\n`;
+            } else {
+                message += 'IPv4: 测试失败\n';
+            }
+            
+            if (results.ipv6) {
+                message += `IPv6: 延迟 ${formatLatency(results.ipv6.latency)}, 抖动 ${formatLatency(results.ipv6.jitter)}\n`;
+            } else {
+                message += 'IPv6: 测试失败\n';
+            }
+            
+            alert(message);
+        }
+        
+        // 更新历史图表
+        function updateHistoryCharts(results) {
+            const container = document.getElementById('historyCharts');
+            
+            let html = '<div class="metrics-grid">';
+            
+            if (results.ipv4) {
+                html += `
+                    <div class="metric-card">
+                        <div class="metric-label">IPv4最新测试</div>
+                        <div class="metric-value latency-${getLatencyClass(results.ipv4.latency)}">
+                            ${formatLatency(results.ipv4.latency)}
+                        </div>
+                        <div class="metric-label">抖动: ${formatLatency(results.ipv4.jitter)}</div>
+                    </div>
+                `;
+            }
+            
+            if (results.ipv6) {
+                html += `
+                    <div class="metric-card">
+                        <div class="metric-label">IPv6最新测试</div>
+                        <div class="metric-value latency-${getLatencyClass(results.ipv6.latency)}">
+                            ${formatLatency(results.ipv6.latency)}
+                        </div>
+                        <div class="metric-label">抖动: ${formatLatency(results.ipv6.jitter)}</div>
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        // 显示配置
+        async function showConfig() {
+            try {
+                const response = await fetch('/api/protocol/config');
+                const data = await response.json();
+                
+                const config = data.config;
+                const container = document.getElementById('configInfo');
+                
+                let html = '';
+                html += `<div class="config-item"><span class="config-label">选择策略:</span> <span class="config-value">${config.strategy}</span></div>`;
+                html += `<div class="config-item"><span class="config-label">优先IPv6:</span> <span class="config-value">${config.prefer_ipv6}</span></div>`;
+                html += `<div class="config-item"><span class="config-label">回退启用:</span> <span class="config-value">${config.fallback_enabled}</span></div>`;
+                html += `<div class="config-item"><span class="config-label">测试间隔:</span> <span class="config-value">${config.test_interval}秒</span></div>`;
+                
+                container.innerHTML = html;
+            } catch (error) {
+                console.error('Failed to load config:', error);
+            }
+        }
+        
+        // 显示统计
+        async function showStats() {
+            try {
+                const response = await fetch('/api/protocol/stats');
+                const data = await response.json();
+                
+                const stats = data.stats;
+                let message = '协议选择统计:\n\n';
+                
+                message += `总决策数: ${stats.total_decisions}\n`;
+                message += `IPv4决策: ${stats.ipv4_decisions}\n`;
+                message += `IPv6决策: ${stats.ipv6_decisions}\n`;
+                
+                if (stats.protocol_scores) {
+                    message += `\n协议得分:\n`;
+                    message += `IPv4: ${stats.protocol_scores.ipv4.score.toFixed(2)} (${stats.protocol_scores.ipv4.status})\n`;
+                    message += `IPv6: ${stats.protocol_scores.ipv6.score.toFixed(2)} (${stats.protocol_scores.ipv6.status})\n`;
+                }
+                
+                alert(message);
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            // 显示客户端信息
+            const clientInfo = {{ client_info|tojson }};
+            updateClientInfo(clientInfo);
+            
+            // 显示决策
+            const decision = {{ decision|tojson }};
+            updateDecisionDisplay(decision);
+            
+            // 显示配置
+            showConfig();
+            
+            // 显示历史数据
+            const stats = {{ stats|tojson }};
+            if (stats.history_summary) {
+                updateHistoryCharts({
+                    ipv4: { latency: stats.history_summary.ipv4_recent_latency[0] || 0, jitter: 0 },
+                    ipv6: { latency: stats.history_summary.ipv6_recent_latency[0] || 0, jitter: 0 }
+                });
+            }
+            
+            // 每30秒自动刷新决策
+            setInterval(() => refreshDecision(false), 30000);
+        };
+    </script>
+</body>
+</html>

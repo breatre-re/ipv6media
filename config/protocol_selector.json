@@ -1,0 +1,16 @@
+{
+  "strategy": "adaptive",
+  "prefer_ipv6": true,
+  "fallback_enabled": true,
+  "test_interval": 60,
+  "thresholds": {
+    "latency": 100,
+    "jitter": 20,
+    "packet_loss": 2
+  },
+  "weights": {
+    "latency": 0.5,
+    "jitter": 0.3,
+    "packet_loss": 0.2
+  }
+}

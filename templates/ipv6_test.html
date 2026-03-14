@@ -1,0 +1,532 @@
+<!-- templates/ipv6_test.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPv6网络测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .info-grid {
+            display: grid;
+            gap: 10px;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .value {
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .ipv4 {
+            color: #3498db;
+        }
+        
+        .ipv6 {
+            color: #2ecc71;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        
+        .test-results {
+            margin-top: 20px;
+        }
+        
+        .test-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .test-status {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 12px;
+        }
+        
+        .success {
+            background: #2ecc71;
+        }
+        
+        .error {
+            background: #e74c3c;
+        }
+        
+        .test-info {
+            flex: 1;
+        }
+        
+        .test-name {
+            font-weight: 600;
+        }
+        
+        .test-details {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .latency {
+            font-weight: 600;
+            color: #3498db;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: white;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌐 IPv6网络测试平台</h1>
+            <p>检测您的网络对IPv6的支持情况和性能表现</p>
+        </header>
+        
+        <div class="main-content">
+            <!-- 客户端信息 -->
+            <div class="card">
+                <h2>客户端信息</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">IP地址：</span>
+                        <span class="value {{ 'ipv6' if client_info.ip_version == 'IPv6' else 'ipv4' }}">
+                            {{ client_info.ip }}
+                        </span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">IP版本：</span>
+                        <span class="value {{ 'ipv6' if client_info.ip_version == 'IPv6' else 'ipv4' }}">
+                            {{ client_info.ip_version }}
+                        </span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">会话ID：</span>
+                        <span class="value">{{ session_id }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">浏览器：</span>
+                        <span class="value">{{ client_info.user_agent[:50] }}...</span>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="refreshInfo()">
+                    🔄 刷新信息
+                </button>
+            </div>
+            
+            <!-- 网络测试 -->
+            <div class="card">
+                <h2>网络连接测试</h2>
+                <p style="color: #666; margin-bottom: 20px;">
+                    测试IPv4和IPv6的公网连接性
+                </p>
+                
+                <button class="btn" onclick="runNetworkTest()">
+                    🚀 开始网络测试
+                </button>
+                
+                <div id="testResults" class="test-results">
+                    <!-- 测试结果将在这里显示 -->
+                </div>
+                
+                <div id="stats" class="stats-grid">
+                    <!-- 统计信息将在这里显示 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 本地测试 -->
+        <div class="card" style="margin-top: 20px;">
+            <h2>本地连接测试</h2>
+            <p style="color: #666; margin-bottom: 20px;">
+                测试本机IPv4/IPv6环回地址连接
+            </p>
+            
+            <button class="btn" onclick="runLocalTest()">
+                💻 测试本地连接
+            </button>
+            
+            <div id="localResults" class="test-results">
+                <!-- 本地测试结果 -->
+            </div>
+        </div>
+        
+        <!-- 系统信息 -->
+        <div class="card" style="margin-top: 20px;">
+            <h2>系统网络信息</h2>
+            <button class="btn" onclick="getSystemInfo()">
+                ℹ️ 获取系统信息
+            </button>
+            
+            <div id="systemInfo" style="margin-top: 20px;">
+                <!-- 系统信息将在这里显示 -->
+            </div>
+        </div>
+        
+        <footer>
+            <p>IPv6流媒体优化研究测试平台 | 毕业设计项目</p>
+        </footer>
+    </div>
+
+    <script>
+        // 格式化延迟显示
+        function formatLatency(ms) {
+            if (ms < 1) return ms.toFixed(3) + 'ms';
+            if (ms < 1000) return ms.toFixed(1) + 'ms';
+            return (ms / 1000).toFixed(2) + 's';
+        }
+        
+        // 刷新客户端信息
+        function refreshInfo() {
+            location.reload();
+        }
+        
+        // 运行网络测试
+        async function runNetworkTest() {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ 测试中...';
+            btn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/network-test');
+                const data = await response.json();
+                
+                displayTestResults(data.results);
+                displayStats(data.results);
+            } catch (error) {
+                document.getElementById('testResults').innerHTML = `
+                    <div class="test-item">
+                        <div class="test-status error"></div>
+                        <div class="test-info">
+                            <div class="test-name">测试失败</div>
+                            <div class="test-details">${error.message}</div>
+                        </div>
+                    </div>
+                `;
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+        
+        // 显示测试结果
+        function displayTestResults(results) {
+            const container = document.getElementById('testResults');
+            let html = '';
+            
+            results.forEach(test => {
+                const success = test.result.success;
+                const latency = test.result.latency;
+                
+                html += `
+                    <div class="test-item">
+                        <div class="test-status ${success ? 'success' : 'error'}"></div>
+                        <div class="test-info">
+                            <div class="test-name">${test.name}</div>
+                            <div class="test-details">
+                                ${test.host} | ${test.type.toUpperCase()}
+                                ${success ? ` | 延迟: <span class="latency">${formatLatency(latency)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div>
+                            ${success ? '✅' : '❌'}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 显示统计信息
+        function displayStats(results) {
+            const successfulTests = results.filter(r => r.result.success);
+            const ipv6Tests = successfulTests.filter(r => r.type === 'ipv6');
+            const ipv4Tests = successfulTests.filter(r => r.type === 'ipv4');
+            
+            // 计算平均延迟
+            const avgIPv6 = ipv6Tests.length > 0 
+                ? ipv6Tests.reduce((sum, t) => sum + t.result.latency, 0) / ipv6Tests.length
+                : 0;
+            
+            const avgIPv4 = ipv4Tests.length > 0
+                ? ipv4Tests.reduce((sum, t) => sum + t.result.latency, 0) / ipv4Tests.length
+                : 0;
+            
+            // 计算提升百分比
+            let improvement = 0;
+            if (avgIPv4 > 0 && avgIPv6 > 0) {
+                improvement = ((avgIPv4 - avgIPv6) / avgIPv4) * 100;
+            }
+            
+            const container = document.getElementById('stats');
+            container.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">IPv6支持</div>
+                    <div class="stat-value">${ipv6Tests.length}/2</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">IPv4平均延迟</div>
+                    <div class="stat-value">${formatLatency(avgIPv4)}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">IPv6平均延迟</div>
+                    <div class="stat-value">${formatLatency(avgIPv6)}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">IPv6性能提升</div>
+                    <div class="stat-value" style="color: ${improvement > 0 ? '#2ecc71' : '#e74c3c'}">
+                        ${improvement > 0 ? '+' : ''}${improvement.toFixed(1)}%
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 运行本地测试
+        async function runLocalTest() {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ 测试中...';
+            btn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/local-test');
+                const data = await response.json();
+                
+                displayLocalResults(data.local_results);
+            } catch (error) {
+                document.getElementById('localResults').innerHTML = `
+                    <div class="test-item">
+                        <div class="test-status error"></div>
+                        <div class="test-info">
+                            <div class="test-name">测试失败</div>
+                            <div class="test-details">${error.message}</div>
+                        </div>
+                    </div>
+                `;
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+        
+        // 显示本地测试结果
+        function displayLocalResults(results) {
+            const container = document.getElementById('localResults');
+            let html = '';
+            
+            results.forEach(test => {
+                const success = test.result.success;
+                const latency = test.result.latency;
+                
+                html += `
+                    <div class="test-item">
+                        <div class="test-status ${success ? 'success' : 'error'}"></div>
+                        <div class="test-info">
+                            <div class="test-name">${test.name}</div>
+                            <div class="test-details">
+                                ${test.host} | ${test.type.toUpperCase()}
+                                ${success ? ` | 延迟: <span class="latency">${formatLatency(latency)}</span>` : ''}
+                                ${!success ? ` | 错误: ${test.result.error}` : ''}
+                            </div>
+                        </div>
+                        <div>
+                            ${success ? '✅' : '❌'}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 获取系统信息
+        async function getSystemInfo() {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ 获取中...';
+            btn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/system-info');
+                const data = await response.json();
+                
+                displaySystemInfo(data);
+            } catch (error) {
+                document.getElementById('systemInfo').innerHTML = `
+                    <div style="color: #e74c3c; padding: 10px; background: #ffeaea; border-radius: 5px;">
+                        获取系统信息失败: ${error.message}
+                    </div>
+                `;
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+        
+        // 显示系统信息
+        function displaySystemInfo(data) {
+            let html = `
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">操作系统：</span>
+                        <span class="value">${data.platform}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Python版本：</span>
+                        <span class="value">${data.python_version}</span>
+                    </div>
+                </div>
+            `;
+            
+            if (data.interfaces && data.interfaces.length > 0) {
+                html += '<h3 style="margin-top: 20px; margin-bottom: 10px;">网络接口：</h3>';
+                
+                data.interfaces.forEach(iface => {
+                    html += `
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                            <div style="font-weight: 600; margin-bottom: 8px;">${iface.interface}</div>
+                    `;
+                    
+                    iface.addresses.forEach(addr => {
+                        const typeClass = addr.type === 'IPv6' ? 'ipv6' : 'ipv4';
+                        html += `
+                            <div class="info-item">
+                                <span class="label ${typeClass}">${addr.type}：</span>
+                                <span class="value">${addr.address}</span>
+                            </div>
+                        `;
+                    });
+                    
+                    html += '</div>';
+                });
+            }
+            
+            document.getElementById('systemInfo').innerHTML = html;
+        }
+        
+        // 页面加载时自动运行一次网络测试
+        window.onload = function() {
+            runNetworkTest();
+        };
+    </script>
+</body>
+</html>
