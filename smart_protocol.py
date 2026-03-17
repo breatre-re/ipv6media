@@ -34,7 +34,7 @@ class NetworkMetrics:
 
 class ProtocolDecision:
     """协议选择决策"""
-    def __init__(self, protocol: ProtocolType, reason: str, metrics: Dict = None):
+    def __init__(self, protocol: ProtocolType, reason: str, metrics: Optional[Dict] = None):
         self.protocol = protocol
         self.reason = reason
         self.metrics = metrics or {}
@@ -51,7 +51,7 @@ class ProtocolDecision:
 class SimpleProtocolSelector:
     """简单的协议选择器 - 基础版本"""
     
-    def __init__(self, config_path: str = None):
+    def __init__(self, config_path: Optional[str] = None):
         self.config = self._load_config(config_path)
         self.history_size = 100
         self.history = {
@@ -84,7 +84,7 @@ class SimpleProtocolSelector:
         # 启动后台监控线程
         self._start_monitor()
     
-    def _load_config(self, config_path: str = None) -> Dict:
+    def _load_config(self, config_path: Optional[str] = None) -> Dict:
         """加载配置"""
         default_config = {
             'strategy': 'adaptive',  # simple, adaptive, aggressive_ipv6

@@ -521,22 +521,22 @@
         // 页面加载时初始化
         window.onload = function() {
             // 显示客户端信息
-            const clientInfo = {{ client_info|tojson }};
+            const clientInfo = JSON.parse('{{ client_info|tojson|safe }}');
             updateClientInfo(clientInfo);
             
             // 显示决策
-            const decision = {{ decision|tojson }};
-            updateDecisionDisplay(decision);
+            const initialDecision = JSON.parse('{{ decision|tojson|safe }}');
+            updateDecisionDisplay(initialDecision);
             
             // 显示配置
             showConfig();
             
             // 显示历史数据
-            const stats = {{ stats|tojson }};
-            if (stats.history_summary) {
+            const statsData = JSON.parse('{{ stats|tojson|safe }}');
+            if (statsData.history_summary) {
                 updateHistoryCharts({
-                    ipv4: { latency: stats.history_summary.ipv4_recent_latency[0] || 0, jitter: 0 },
-                    ipv6: { latency: stats.history_summary.ipv6_recent_latency[0] || 0, jitter: 0 }
+                    ipv4: { latency: statsData.history_summary.ipv4_recent_latency[0] || 0, jitter: 0 },
+                    ipv6: { latency: statsData.history_summary.ipv6_recent_latency[0] || 0, jitter: 0 }
                 });
             }
             

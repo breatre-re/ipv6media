@@ -1,5 +1,5 @@
 # app_smart_protocol.py
-from flask import Flask, render_template, request, jsonify, session, Response
+from flask import Flask, render_template, request, jsonify, session, Response, g
 from datetime import datetime, timedelta
 import os
 import json
@@ -25,28 +25,28 @@ def before_request():
         session['session_id'] = os.urandom(8).hex()
     
     # 记录请求时间
-    request.start_time = time.time()
+    g.start_time = time.time()
     
     # 存储客户端信息
-    request.client_info = {
+    g.client_info = {
         'ip': request.remote_addr,
         'user_agent': request.user_agent.string,
         'accept_language': request.headers.get('Accept-Language'),
-        'ip_version': 'IPv6' if ':' in request.remote_addr else 'IPv4'
+        'ip_version': 'IPv6' if request.remote_addr and ':' in request.remote_addr else 'IPv4'
     }
 
 @app.after_request
 def after_request(response):
     """请求后处理"""
     # 计算处理时间
-    if hasattr(request, 'start_time'):
-        process_time = (time.time() - request.start_time) * 1000
+    if hasattr(g, 'start_time'):
+        process_time = (time.time() - g.start_time) * 1000
         response.headers['X-Process-Time'] = f'{process_time:.2f}ms'
     
     # 添加协议选择头
     if hasattr(request, 'protocol_decision'):
-        response.headers['X-Protocol-Selected'] = request.protocol_decision.protocol.value
-        response.headers['X-Protocol-Reason'] = request.protocol_decision.reason
+        response.headers['X-Protocol-Selected'] = g.protocol_decision.protocol.value
+        response.headers['X-Protocol-Reason'] = g.protocol_decision.reason
     
     return response
 
@@ -54,14 +54,14 @@ def after_request(response):
 def index():
     """智能协议选择演示首页"""
     # 获取协议决策
-    decision = selector.select_protocol(request.remote_addr)
-    request.protocol_decision = decision
+    decision = selector.select_protocol(request.remote_addr or "127.0.0.1")
+    g.protocol_decision = decision
     
     # 获取统计信息
     stats = selector.get_stats()
     
     return render_template('smart_protocol.html',
-                          client_info=request.client_info,
+                          client_info=g.client_info,
                           decision=decision.to_dict(),
                           stats=stats,
                           session_id=session['session_id'])
@@ -71,12 +71,13 @@ def select_protocol():
     """API: 获取协议选择建议"""
     force_test = request.args.get('force_test', 'false').lower() == 'true'
     
-    decision = selector.select_protocol(request.remote_addr, force_test=force_test)
-    request.protocol_decision = decision
+    client_ip = request.remote_addr or "127.0.0.1"
+    decision = selector.select_protocol(client_ip, force_test=force_test)
+    g.protocol_decision = decision
     
     return jsonify({
         'decision': decision.to_dict(),
-        'client_info': request.client_info,
+        'client_info': g.client_info,
         'timestamp': datetime.now().isoformat()
     })
 
@@ -99,7 +100,7 @@ def test_protocols():
         selector._add_to_history('ipv6', ipv6_metrics)
     
     # 重新计算决策
-    decision = selector.select_protocol(request.remote_addr)
+    decision = selector.select_protocol(request.remote_addr or "127.0.0.1")
     
     return jsonify({
         'test_results': results,
@@ -114,7 +115,7 @@ def protocol_stats():
     
     return jsonify({
         'stats': stats,
-        'client_info': request.client_info,
+        'client_info': g.client_info,
         'timestamp': datetime.now().isoformat()
     })
 
@@ -122,7 +123,7 @@ def protocol_stats():
 def protocol_config():
     """API: 获取或更新配置"""
     if request.method == 'POST':
-        new_config = request.json
+        new_config = request.json or {}
         selector.update_config(new_config)
         
         return jsonify({
@@ -165,8 +166,9 @@ def simulate_protocol_selection():
 def stream_video(video_id):
     """智能协议选择的视频流"""
     # 获取协议决策
-    decision = selector.select_protocol(request.remote_addr)
-    request.protocol_decision = decision
+    client_ip = request.remote_addr or "127.0.0.1"
+    decision = selector.select_protocol(client_ip)
+    g.protocol_decision = decision
     
     # 这里应该是你的视频流逻辑
     # 根据决策使用不同的CDN或服务器
@@ -237,4 +239,4 @@ if __name__ == '__main__':
     print("=" * 60)
     
     # 启动服务器
-    app.run(host='::', port=5000, debug=True, threaded=True)
+    app.run(host='0.0.0.0', port=5000, debug=True, threaded=True)
